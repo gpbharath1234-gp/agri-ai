@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AgriAI · Smart Agriculture</title>
+<style>
+  :root {
+    --paper: #f5f2eb;
+    --forest: #233b2b;
+    --sage: #626c5c;
+    --pale: #ebede2;
+    --lime: #dbed98;
+    --ink: #1d2e22;
+    --card: #fffefa;
+    --line: #e4e2d8;
+    --warn-bg: #fcf3d9;
+    --warn-ink: #6a4c0e;
+    --red: #b42318;
+    --red-bg: #fef3f2;
+    --ok-bg: #e7f3ea;
+    --ok-ink: #1d5730;
+    --serif: Lora, Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --sans: "DM Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4 {
+    color: var(--forest);
+    font-family: var(--serif);
+    letter-spacing: -0.025em;
+    margin-top: 0;
+  }
+  button, input, select, textarea { font-family: inherit; }
+  :focus-visible { outline: 3px solid #7fa686; outline-offset: 2px; }
+  .hidden { display: none !important; }
+
+  .shell {
+    display: grid;
+    grid-template-columns: 264px 1fr;
+    min-height: 100vh;
+  }
+
+  /* Streamlit-style dark forest sidebar */
+  .sidebar {
+    background: var(--forest);
+    color: #f5f3eb;
+    padding: 28px 18px 22px;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+  .sidebar h1 {
+    font-size: 1.75rem;
+    color: #fffefa;
+    margin: 0 0 4px;
+  }
+  .side-cap {
+    font-size: 0.84rem;
+    color: rgba(245, 243, 235, 0.78);
+    margin-bottom: 20px;
+  }
+  .nav-radio {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .nav-item {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: #f5f3eb;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background 0.14s;
+  }
+  .nav-item:hover { background: rgba(255, 254, 250, 0.1); }
+  .nav-item.on { background: rgba(255, 254, 250, 0.18); font-weight: 700; }
+  .nav-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid rgba(245, 243, 235, 0.75);
+    display: inline-block; flex: 0 0 auto; position: relative;
+  }
+  .nav-item.on .nav-dot {
+    border-color: var(--lime);
+  }
+  .nav-item.on .nav-dot::after {
+    content: ""; position: absolute; inset: 2px; border-radius: 50%; background: var(--lime);
+  }
+  .side-foot {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid rgba(245, 243, 235, 0.16);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .side-logout {
+    width: 100%;
+    background: #fffefa;
+    color: var(--forest);
+    border: 1px solid #fffefa;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .side-logout:hover { opacity: 0.92; }
+
+  /* Main content container matching Streamlit block-container */
+  .main {
+    min-width: 0;
+    padding: 2.2rem 2rem 4rem;
+  }
+  .block {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+  .page { display: none; }
+  .page.on { display: block; animation: fadeIn 0.15s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+  /* Welcome banner */
+  .app-welcome {
+    border-radius: 22px;
+    min-height: 270px;
+    display: flex;
+    align-items: flex-end;
+    padding: clamp(1.5rem, 4vw, 3rem);
+    color: #fff;
+    margin-bottom: 1.25rem;
+    background: linear-gradient(90deg, rgba(19, 42, 27, 0.8), rgba(19, 42, 27, 0.12)),
+                url("/static/images/crop-rice.jpg") center 53%/cover no-repeat;
+  }
+  .terra-eyebrow { text-transform: uppercase; letter-spacing: 0.15em; font-size: 0.76rem; font-weight: 700; margin-bottom: 0.35rem; }
+  .app-welcome h1 { color: #fffefa; font-size: clamp(2.2rem, 4.5vw, 3.8rem); margin: 0.2rem 0 0.55rem; line-height: 1.05; }
+  .app-welcome p { max-width: 570px; color: #f5f3eb; line-height: 1.6; margin: 0; }
+
+  .caption { color: var(--sage); font-size: 0.88rem; margin: 0.35rem 0 1rem; }
+  .alert-warn { background: var(--warn-bg); color: var(--warn-ink); border-radius: 12px; padding: 12px 16px; font-size: 0.92rem; margin-bottom: 1.4rem; }
+  .alert-info { background: #e8eff7; color: #1f456e; border-radius: 12px; padding: 12px 16px; font-size: 0.92rem; margin: 0.9rem 0; }
+  .alert-err { background: var(--red-bg); color: var(--red); border-radius: 12px; padding: 12px 16px; font-size: 0.92rem; margin: 0.9rem 0; }
+  .alert-ok { background: var(--ok-bg); color: var(--ok-ink); border-radius: 12px; padding: 12px 16px; font-size: 0.92rem; margin: 0.9rem 0; }
+
+  .cols-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0 1.6rem; }
+  .cols-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0; }
+  .cols-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin: 1rem 0; }
+
+  .metric-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 1rem 1.15rem;
+  }
+  .metric-card.clickable { cursor: pointer; transition: border-color 0.14s, transform 0.12s; }
+  .metric-card.clickable:hover { border-color: var(--forest); transform: translateY(-1px); }
+  .metric-label { font-size: 0.86rem; color: var(--sage); margin-bottom: 6px; font-weight: 600; }
+  .metric-val { font-family: var(--serif); font-size: 1.85rem; color: var(--forest); font-weight: 600; }
+
+  .st-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  label.field-lbl {
+    display: block; font-size: 0.88rem; font-weight: 600; color: var(--forest); margin: 0 0 6px;
+  }
+  select, input[type="text"], input[type="number"], input[type="password"], input[type="date"] {
+    width: 100%; padding: 10px 13px; border: 1px solid #d5d3c8; border-radius: 12px;
+    background: #fff; color: var(--ink); font-size: 0.95rem;
+  }
+  select:focus, input:focus { outline: none; border-color: var(--forest); box-shadow: 0 0 0 3px rgba(35, 59, 43, 0.14); }
+
+  .uploader {
+    background: var(--card); border: 1.5px dashed #c8c6ba; border-radius: 16px;
+    padding: 1.5rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+    margin: 0.9rem 0 1.1rem;
+  }
+  .btn-primary {
+    background: var(--forest); color: #fff; border: 1px solid var(--forest);
+    border-radius: 999px; font-weight: 700; min-height: 2.75rem; padding: 0 1.4rem;
+    font-size: 0.94rem; cursor: pointer;
+  }
+  .btn-primary:hover:not(:disabled) { opacity: 0.92; }
+  .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-secondary {
+    background: #fff; color: var(--forest); border: 1px solid #b9c1b1;
+    border-radius: 999px; font-weight: 600; min-height: 2.6rem; padding: 0 1.25rem;
+    font-size: 0.9rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center;
+  }
+  .btn-secondary:hover { border-color: var(--forest); background: var(--pale); }
+
+  .preview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; align-items: start; margin-top: 1rem; }
+  .preview-img { width: 100%; max-height: 340px; object-fit: cover; border-radius: 14px; border: 1px solid var(--line); }
+  .conf-bar { height: 8px; border-radius: 999px; background: var(--pale); overflow: hidden; margin: 8px 0 12px; }
+  .conf-fill { height: 100%; background: var(--forest); }
+
+  /* Streamlit tabs */
+  .st-tabs { display: flex; gap: 1.4rem; border-bottom: 1px solid var(--line); margin-bottom: 1.25rem; }
+  .st-tab {
+    border: 0; background: none; padding: 0.65rem 0.2rem; font-size: 0.95rem; font-weight: 600;
+    color: var(--sage); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .st-tab.on { color: var(--forest); border-bottom-color: var(--forest); }
+
+  /* Streamlit expanders */
+  details.st-exp {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 0.9rem 1.2rem; margin-bottom: 0.9rem;
+  }
+  details.st-exp summary { font-weight: 700; color: var(--forest); cursor: pointer; font-size: 0.98rem; }
+  details.st-exp[open] summary { margin-bottom: 0.75rem; }
+
+  /* Crop cards & Seed-to-Harvest Guide */
+  .crop-strip-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.85rem; margin: 1rem 0 1.5rem; }
+  .crop-mini {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+    cursor: pointer; transition: border-color 0.14s, transform 0.12s; text-align: left; padding: 0;
+  }
+  .crop-mini:hover { border-color: var(--forest); transform: translateY(-2px); }
+  .crop-mini img { width: 100%; height: 105px; object-fit: cover; display: block; }
+  .crop-mini-body { padding: 10px 12px; }
+  .crop-mini-body strong { display: block; color: var(--forest); font-size: 0.96rem; }
+  .crop-mini-body span { display: block; color: var(--sage); font-size: 0.78rem; margin-top: 2px; }
+
+  .crop-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 0.8rem 0 1.25rem; }
+  .crop-pill {
+    border: 1px solid #c9c7bc; background: var(--card); color: var(--forest); border-radius: 999px;
+    padding: 7px 15px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+  }
+  .crop-pill.on { background: var(--forest); border-color: var(--forest); color: #fffefa; }
+
+  .crop-guide {
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; margin-bottom: 1.5rem;
+  }
+  .crop-guide-top { display: grid; grid-template-columns: 340px 1fr; gap: 1.4rem; align-items: stretch; }
+  .crop-guide-photo { width: 100%; height: 100%; min-height: 230px; max-height: 280px; object-fit: cover; display: block; }
+  .crop-guide-head { padding: 1.35rem 1.4rem 1rem 0; }
+  .spec-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .spec-item { background: var(--paper); border-radius: 12px; padding: 9px 11px; font-size: 0.84rem; }
+  .spec-item small { display: block; color: var(--sage); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; margin-bottom: 2px; }
+
+  .crop-guide-body { padding: 0 1.4rem 1.4rem; border-top: 1px solid var(--line); }
+  .stage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0 18px; }
+  .stage-box { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .stage-box strong { display: block; color: var(--forest); font-size: 0.9rem; margin-bottom: 5px; }
+  .stage-box p { margin: 0; font-size: 0.84rem; line-height: 1.5; color: var(--ink); }
+
+  .fert-table { width: 100%; border-collapse: collapse; margin: 10px 0 12px; font-size: 0.88rem; }
+  .fert-table th, .fert-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .fert-table th { background: var(--pale); color: var(--forest); font-weight: 700; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .risk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .risk-card { border-radius: 14px; padding: 14px; border: 1px solid var(--line); background: var(--card); }
+  .risk-card.high { border-left: 5px solid #b42318; background: #fff9f8; }
+  .risk-card.moderate { border-left: 5px solid #b54708; background: #fffdf5; }
+  .risk-card.low { border-left: 5px solid #1d5730; background: #f8fcf9; }
+  .risk-badge { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 9px; border-radius: 999px; }
+  .risk-badge.high { background: #fef3f2; color: #b42318; }
+  .risk-badge.moderate { background: #fcf3d9; color: #6a4c0e; }
+  .risk-badge.low { background: #e7f3ea; color: #1d5730; }
+
+  .mobile-top { display: none; }
+  @media (max-width: 960px) {
+    .crop-strip-5 { grid-template-columns: repeat(2, 1fr); }
+    .crop-guide-top { grid-template-columns: 1fr; }
+    .crop-guide-head { padding: 0 1.2rem 1rem; }
+    .stage-grid, .spec-grid, .risk-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 860px) {
+    .shell { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .sidebar.open { display: flex; position: fixed; left: 0; top: 0; bottom: 0; width: 264px; z-index: 50; }
+    .mobile-top {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--forest); color: #fffefa; padding: 12px 16px; position: sticky; top: 0; z-index: 40;
+    }
+    .mobile-top button { border: 1px solid rgba(255,255,255,0.35); background: none; color: #fff; border-radius: 8px; padding: 6px 12px; font-weight: 600; }
+    .main { padding: 1.2rem 1rem 3rem; }
+    .cols-4, .cols-3, .cols-2, .preview-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="mobile-top">
+  <strong style="font-family:var(--serif);font-size:1.25rem">🌱 AgriAI</strong>
+  <button type="button" id="menuBtn">Menu</button>
+</div>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+    <div>
+      <h1>🌱 AgriAI</h1>
+      <div class="side-cap"><span id="signedLbl">Signed in as</span>: <span id="userName">Farmer</span></div>
+
+      <nav class="nav-radio" id="navList">
+        <button type="button" class="nav-item on" data-page="home"><span class="nav-dot"></span><span data-i18n="nav_home">Home</span></button>
+        <button type="button" class="nav-item" data-page="scan"><span class="nav-dot"></span><span data-i18n="nav_scan">Scan</span></button>
+        <button type="button" class="nav-item" data-page="crops"><span class="nav-dot"></span><span data-i18n="nav_crops">Crops</span></button>
+        <button type="button" class="nav-item" data-page="market"><span class="nav-dot"></span><span data-i18n="nav_market">Market</span></button>
+        <button type="button" class="nav-item" data-page="tools"><span class="nav-dot"></span><span data-i18n="nav_tools">Tools</span></button>
+        <button type="button" class="nav-item" data-page="learn"><span class="nav-dot"></span><span data-i18n="nav_learn">Learn &amp; support</span></button>
+        <button type="button" class="nav-item" data-page="settings"><span class="nav-dot"></span><span data-i18n="nav_settings">Settings</span></button>
+      </nav>
+    </div>
+
+    <div class="side-foot">
+      <button type="button" class="side-logout" id="logoutBtn">Log out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="block">
+      <!-- HOME -->
+      <section class="page on" id="page-home">
+        <div class="app-welcome">
+          <div>
+            <div class="terra-eyebrow" id="homeEye">Your AgriAI field desk</div>
+            <h1 id="homeH1">Good day, grower.</h1>
+            <p id="homeP">Check crop photos, explore growing guides, and use practical tools for the work ahead.</p>
+          </div>
+        </div>
+        <p class="caption"><span id="welcomeBack">Welcome back</span>, <strong id="homeUser">Farmer</strong>.</p>
+        <div class="alert-warn" id="homeWarn">AI results are screening guidance. Confirm crop problems with a local agriculture expert before treatment.</div>
+
+        <div class="cols-4">
+          <div class="metric-card clickable" data-jump="scan">
+            <h3 style="font-size:1.18rem;margin-bottom:8px">📷 <span data-i18n="card_scan">Scan a crop</span></h3>
+            <p style="margin:0;color:var(--sage);font-size:0.9rem;line-height:1.5">Upload a photo for custom CNN screening, disease explanation, and treatment tips.</p>
+          </div>
+          <div class="metric-card clickable" data-jump="crops">
+            <h3 style="font-size:1.18rem;margin-bottom:8px">🌾 <span data-i18n="card_crops">Explore crops</span></h3>
+            <p style="margin:0;color:var(--sage);font-size:0.9rem;line-height:1.5">See growing conditions and disease labels for five supported crops.</p>
+          </div>
+          <div class="metric-card clickable" data-jump="market">
+            <h3 style="font-size:1.18rem;margin-bottom:8px">₹ <span data-i18n="card_market">Market rates</span></h3>
+            <p style="margin:0;color:var(--sage);font-size:0.9rem;line-height:1.5">View shared mandi rates across local markets.</p>
+          </div>
+          <div class="metric-card clickable" data-jump="tools">
+            <h3 style="font-size:1.18rem;margin-bottom:8px">🧮 <span data-i18n="card_tools">Farming tools</span></h3>
+            <p style="margin:0;color:var(--sage);font-size:0.9rem;line-height:1.5">Calculate fertilizer, spray dose, and farm area conversions.</p>
+          </div>
+        </div>
+
+        <div class="st-card" id="homeWeatherCard" style="margin-bottom:1.4rem">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <div>
+              <h3 style="margin:0 0 4px">🌦️ Rain, Solar &amp; Wind</h3>
+              <div class="caption" style="margin:0" id="homeWeatherSummary">Checking Rain, Solar &amp; Wind…</div>
+            </div>
+            <button type="button" class="btn-secondary" data-jump="learn">Weather details →</button>
+          </div>
+          <div class="cols-3" id="homeWeatherCards" style="margin-top:12px"></div>
+        </div>
+
+        <h3 style="margin-bottom:4px">Supported crops · Seed to harvest guides</h3>
+        <p class="caption" style="margin-top:0">Select a crop to view full seed-to-harvest stages and fertilizer schedules.</p>
+        <div class="crop-strip-5" id="homeCropStrip"></div>
+
+        <div id="homeRecentWrap" class="hidden">
+          <h3 style="margin-bottom:8px">Recent checks</h3>
+          <div class="st-card" id="homeRecentList"></div>
+        </div>
+      </section>
+
+      <!-- SCAN -->
+      <section class="page" id="page-scan">
+        <h1 style="font-size:2.2rem;margin-bottom:6px">Crop health scan</h1>
+        <p class="caption">Upload a clear crop photo for disease screening, treatment steps, and prevention tips.</p>
+
+        <div class="st-card">
+          <label class="field-lbl" for="cropSelect">Crop selection (optional)</label>
+          <select id="cropSelect">
+            <option value="auto">🤖 Auto-detect crop</option>
+            <option value="tomato">🍅 Tomato</option>
+            <option value="rice">🌾 Rice</option>
+            <option value="maize">🌽 Maize</option>
+            <option value="arecanut">🌴 Arecanut</option>
+            <option value="ragi">🌿 Ragi</option>
+          </select>
+
+          <div class="uploader">
+            <div>
+              <strong>Photo of the affected part</strong>
+              <div class="caption" style="margin:3px 0 0" id="fileLabel">JPG, JPEG, PNG, or WEBP (max 5 MB)</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn-secondary" id="browseBtn">Browse files</button>
+              <button type="button" class="btn-secondary" id="camBtn">Camera</button>
+            </div>
+            <input type="file" id="photoInput" accept="image/*" class="hidden">
+            <input type="file" id="camInput" accept="image/*" capture="environment" class="hidden">
+          </div>
+
+          <div id="previewBox" class="hidden">
+            <div class="preview-grid">
+              <div>
+                <img id="previewImg" class="preview-img" alt="Selected crop photo">
+                <div class="caption">Selected crop photo</div>
+              </div>
+              <div id="gradcamBox" class="hidden">
+                <img id="gradcamImg" class="preview-img" alt="CNN focus heatmap">
+                <div class="caption" id="focusText">Model visual focus</div>
+              </div>
+            </div>
+            <button type="button" class="btn-primary" id="detectBtn" style="margin-top:8px">Detect disease</button>
+          </div>
+          <div id="scanErr"></div>
+        </div>
+
+        <div id="scanResultBox" class="hidden"></div>
+
+        <details class="st-exp" id="historyExp" open>
+          <summary>Saved scan history</summary>
+          <div id="scanHistoryList" class="caption" style="margin:0">No saved scans yet.</div>
+        </details>
+      </section>
+
+      <!-- CROPS -->
+      <section class="page" id="page-crops">
+        <h1 style="font-size:2.2rem;margin-bottom:6px">Crop information · Seed to harvest &amp; fertilizer guide</h1>
+        <p class="caption">Complete cultivation lifecycle from seed selection and nursery to fertilizer schedules, disease watch, and harvest yield.</p>
+        <div class="crop-pills" id="cropFilterPills"></div>
+        <div id="cropsGrid"></div>
+      </section>
+
+      <!-- MARKET -->
+      <section class="page" id="page-market">
+        <h1 style="font-size:2.2rem;margin-bottom:6px">Market rates</h1>
+        <p class="caption">Indicative rates per quintal. Check the date and source; these values may not match your local market.</p>
+        <div class="cols-3" id="marketGrid"></div>
+        <p class="caption" id="marketMeta">As of: Sample · Source: Example rates</p>
+
+        <div class="st-card hidden" id="marketAdminForm">
+          <h3 style="margin-bottom:12px">Update shared rates</h3>
+          <div class="cols-2" id="rateInputs"></div>
+          <div class="cols-2">
+            <div><label class="field-lbl" for="rateDate">Rates as of</label><input id="rateDate" type="date"></div>
+            <div><label class="field-lbl" for="rateSource">Source or market</label><input id="rateSource" type="text" placeholder="Example: Hubballi APMC" maxlength="120"></div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+            <button type="button" class="btn-primary" id="saveRatesBtn">Save shared rates</button>
+            <button type="button" class="btn-secondary" id="resetRatesBtn">Reset to sample rates</button>
+          </div>
+          <div id="rateSaveMsg"></div>
+        </div>
+      </section>
+
+      <!-- TOOLS -->
+      <section class="page" id="page-tools">
+        <h1 style="font-size:2.2rem;margin-bottom:6px">Farming tools</h1>
+        <p class="caption">Crop-specific nutrient splits, spray-drift safety from live Rain &amp; Wind, multi-unit area &amp; seed estimator, and Solar irrigation planner.</p>
+        <div class="st-tabs" role="tablist">
+          <button type="button" class="st-tab on" data-tool="fert">Fertilizer planner</button>
+          <button type="button" class="st-tab" data-tool="spray">Pesticide &amp; spray</button>
+          <button type="button" class="st-tab" data-tool="area">Area &amp; seed</button>
+          <button type="button" class="st-tab" data-tool="solar">Solar &amp; irrigation</button>
+        </div>
+
+        <div id="tool-fert" class="st-card">
+          <h3>Crop fertilizer split planner</h3>
+          <p class="caption">Computes Urea, DAP, and MOP quantities plus 50 kg bags by crop and soil fertility. Confirm against a soil health card.</p>
+          <div class="cols-3" style="margin-bottom:14px">
+            <div><label class="field-lbl" for="fertCrop">Crop</label>
+              <select id="fertCrop">
+                <option value="tomato">🍅 Tomato (70:40:40 NPK)</option>
+                <option value="rice">🌾 Rice (40:20:20 NPK)</option>
+                <option value="maize">🌽 Maize (50:25:15 NPK)</option>
+                <option value="arecanut">🌴 Arecanut (50:20:70 NPK)</option>
+                <option value="ragi">🌿 Ragi (20:16:10 NPK)</option>
+              </select>
+            </div>
+            <div><label class="field-lbl" for="fertArea">Field area (acres)</label><input id="fertArea" type="number" min="0.1" step="0.25" value="1"></div>
+            <div><label class="field-lbl" for="fertSoil">Soil fertility level</label>
+              <select id="fertSoil">
+                <option value="low">Low soil NPK (+15%)</option>
+                <option value="standard" selected>Standard recommended</option>
+                <option value="high">Rich soil / high FYM (-15%)</option>
+              </select>
+            </div>
+          </div>
+          <div class="cols-3" style="margin-bottom:12px">
+            <div class="metric-card"><div class="metric-label">Urea (46% N)</div><div class="metric-val" id="fertUreaOut">—</div><div class="caption" id="fertUreaBags" style="margin:4px 0 0"></div></div>
+            <div class="metric-card"><div class="metric-label">DAP (18:46:0)</div><div class="metric-val" id="fertDapOut">—</div><div class="caption" id="fertDapBags" style="margin:4px 0 0"></div></div>
+            <div class="metric-card"><div class="metric-label">MOP (0:0:60)</div><div class="metric-val" id="fertMopOut">—</div><div class="caption" id="fertMopBags" style="margin:4px 0 0"></div></div>
+          </div>
+          <div class="alert-info" id="fertSplitNote" style="margin:0"></div>
+        </div>
+
+        <div id="tool-spray" class="st-card hidden">
+          <h3>Pesticide spray mix &amp; weather safety</h3>
+          <p class="caption">Calculates tank counts and label quantities per tank, and checks live Rain &amp; Wind conditions to warn against wash-off or drift. Does not recommend chemicals.</p>
+          <div id="sprayWeatherGate" class="alert-info" style="margin-bottom:12px">Checking Rain &amp; Wind spray safety…</div>
+          <div class="cols-2" style="margin-bottom:14px">
+            <div><label class="field-lbl" for="sprayArea">Plot area (acres)</label><input id="sprayArea" type="number" min="0.1" step="0.25" value="1"></div>
+            <div><label class="field-lbl" for="sprayWaterPerAcre">Spray water (litres / acre)</label><input id="sprayWaterPerAcre" type="number" min="20" step="10" value="180"></div>
+            <div><label class="field-lbl" for="sprayTank">Sprayer tank size (litres)</label><input id="sprayTank" type="number" min="1" step="1" value="16"></div>
+            <div><label class="field-lbl" for="sprayDose">Product label dose (ml / litre)</label><input id="sprayDose" type="number" min="0" step="0.1" value="2"></div>
+          </div>
+          <div class="cols-3">
+            <div class="metric-card"><div class="metric-label">Chemical per tank</div><div class="metric-val" id="sprayPerTankOut">32.0 ml</div></div>
+            <div class="metric-card"><div class="metric-label">Tanks required</div><div class="metric-val" id="sprayTanksOut">12 tanks</div><div class="caption" id="sprayWaterOut" style="margin:4px 0 0">180 L total water</div></div>
+            <div class="metric-card"><div class="metric-label">Total product needed</div><div class="metric-val" id="sprayOut">360.0 ml</div></div>
+          </div>
+        </div>
+
+        <div id="tool-area" class="st-card hidden">
+          <h3>Multi-unit area &amp; seed estimator</h3>
+          <p class="caption">Convert between Acres, Hectares, Guntas (40/acre), and m², and estimate seed or seedling count needed for the plot.</p>
+          <div class="cols-3" style="margin-bottom:14px">
+            <div><label class="field-lbl" for="areaVal">Area value</label><input id="areaVal" type="number" min="0" step="0.25" value="1"></div>
+            <div><label class="field-lbl" for="areaUnit">Input unit</label>
+              <select id="areaUnit">
+                <option value="acre" selected>Acres</option>
+                <option value="ha">Hectares (ha)</option>
+                <option value="gunta">Guntas</option>
+                <option value="m2">Square metres (m²)</option>
+              </select>
+            </div>
+            <div><label class="field-lbl" for="areaCrop">Seed / seedling crop</label>
+              <select id="areaCrop">
+                <option value="tomato">🍅 Tomato</option>
+                <option value="rice">🌾 Rice</option>
+                <option value="maize">🌽 Maize</option>
+                <option value="arecanut">🌴 Arecanut</option>
+                <option value="ragi">🌿 Ragi</option>
+              </select>
+            </div>
+          </div>
+          <div class="cols-3" style="margin-bottom:12px">
+            <div class="metric-card"><div class="metric-label">Acres &amp; Guntas</div><div class="metric-val" id="areaAcGunta">1.00 ac · 40.0 gu</div></div>
+            <div class="metric-card"><div class="metric-label">Hectares</div><div class="metric-val" id="areaHa">0.4047 ha</div></div>
+            <div class="metric-card"><div class="metric-label">Square metres</div><div class="metric-val" id="areaM2">4,047 m²</div></div>
+          </div>
+          <div class="metric-card"><div class="metric-label">Estimated planting material</div><div class="metric-val" id="areaSeedOut" style="font-size:1.25rem">—</div></div>
+        </div>
+
+        <div id="tool-solar" class="st-card hidden">
+          <h3>Solar pump &amp; rain-adjusted irrigation planner</h3>
+          <p class="caption">Uses Solar sunshine hours and Rain mm from the active weather feed to size daily solar pump runtime and grain-drying advice.</p>
+          <div class="cols-3" style="margin-bottom:14px">
+            <div><label class="field-lbl" for="solarCrop">Crop</label>
+              <select id="solarCrop">
+                <option value="tomato">🍅 Tomato</option>
+                <option value="rice">🌾 Rice</option>
+                <option value="maize">🌽 Maize</option>
+                <option value="arecanut">🌴 Arecanut</option>
+                <option value="ragi">🌿 Ragi</option>
+              </select>
+            </div>
+            <div><label class="field-lbl" for="solarArea">Field area (acres)</label><input id="solarArea" type="number" min="0.1" step="0.25" value="1"></div>
+            <div><label class="field-lbl" for="solarPumpHp">Solar pump rating</label>
+              <select id="solarPumpHp">
+                <option value="3">3 HP (~18,000 L/hr)</option>
+                <option value="5" selected>5 HP (~30,000 L/hr)</option>
+                <option value="7.5">7.5 HP (~44,000 L/hr)</option>
+              </select>
+            </div>
+          </div>
+          <div class="cols-2" style="margin-bottom:14px">
+            <div><label class="field-lbl" for="solarSunHours">Daily solar hours (from weather)</label><input id="solarSunHours" type="number" min="0" max="14" step="0.5" value="6.8"></div>
+            <div><label class="field-lbl" for="solarRainMm">Rain today in mm (from weather)</label><input id="solarRainMm" type="number" min="0" max="200" step="0.5" value="1.2"></div>
+          </div>
+          <div class="cols-3" style="margin-bottom:12px">
+            <div class="metric-card"><div class="metric-label">Net irrigation need / day</div><div class="metric-val" id="solarNeedOut">—</div></div>
+            <div class="metric-card"><div class="metric-label">Pump runtime needed</div><div class="metric-val" id="solarRuntimeOut">—</div></div>
+            <div class="metric-card"><div class="metric-label">Available solar pump hrs</div><div class="metric-val" id="solarAvailOut">—</div></div>
+          </div>
+          <div class="alert-info" id="solarAdviceOut" style="margin:0"></div>
+        </div>
+      </section>
+
+      <!-- LEARN & SUPPORT -->
+      <section class="page" id="page-learn">
+        <h1 style="font-size:2.2rem;margin-bottom:10px">Learn and support</h1>
+
+        <details class="st-exp" open>
+          <summary>Cultivation tips</summary>
+          <ul style="margin:0;padding-left:20px;line-height:1.7">
+            <li>Use certified seed suited to your region and season.</li>
+            <li>Test soil before deciding fertilizer quantity.</li>
+            <li>Use proper spacing, drainage, and timely weeding.</li>
+            <li>Monitor crops weekly and photograph suspicious symptoms.</li>
+          </ul>
+        </details>
+
+        <details class="st-exp">
+          <summary>Pest and disease library</summary>
+          <div id="kbLibraryList" class="caption">Loading disease knowledge base…</div>
+        </details>
+
+        <details class="st-exp" open>
+          <summary>Rain, Solar &amp; Wind</summary>
+          <p class="caption" style="margin-top:0">Live Rain (mm), Solar (W/m² &amp; sunshine hrs), and Wind (km/h) conditions and field guidance.</p>
+          <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px">
+            <div style="flex:1;min-width:170px"><label class="field-lbl" for="weatherCity">District / City</label><input id="weatherCity" type="text" value="Mandya"></div>
+            <div style="min-width:225px"><label class="field-lbl" for="weatherScenario">Rain / Solar / Wind mode</label>
+              <select id="weatherScenario">
+                <option value="">Live Open-Meteo (Rain · Solar · Wind)</option>
+                <option value="monsoon">Heavy Rain &amp; Low Solar (14.5 mm · 160 W/m²)</option>
+                <option value="high_solar">High Solar &amp; Dry (890 W/m² · 9.8 sun hrs)</option>
+                <option value="windy">Strong Wind Gusts (29 km/h drift alert)</option>
+                <option value="humid">Light Rain &amp; Cloud (4.5 mm · 240 W/m²)</option>
+              </select>
+            </div>
+            <button type="button" class="btn-primary" id="refreshWeatherBtn">Check Rain/Solar/Wind</button>
+          </div>
+          <div id="weatherBox" class="alert-info">Loading Rain, Solar &amp; Wind data…</div>
+          <div class="cols-3" id="weatherCardsGrid" style="margin-top:12px"></div>
+        </details>
+
+        <details class="st-exp">
+          <summary>Location and nearby services</summary>
+          <label class="field-lbl" for="locInput">Village / taluk / PIN code</label>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <input id="locInput" type="text" placeholder="e.g. Mandya, 571401" style="max-width:340px">
+            <a id="mapsLink" class="btn-secondary" href="https://maps.google.com/?q=Krishi+Vigyan+Kendra" target="_blank" rel="noopener">Open in Google Maps</a>
+          </div>
+        </details>
+
+        <h3>Help and contact</h3>
+        <p style="line-height:1.6">For urgent crop issues, contact your nearest Krishi Vigyan Kendra (KVK), agriculture department, or university extension service.</p>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="page" id="page-settings">
+        <h1 style="font-size:2.2rem;margin-bottom:6px">Settings</h1>
+        <p class="caption">Manage your language, database backend status, profile, and password.</p>
+
+        <div class="st-card">
+          <h3>Language</h3>
+          <div style="max-width:280px;margin:10px 0">
+            <label class="field-lbl" for="langSelect">Choose your app language</label>
+            <select id="langSelect">
+              <option value="en">English</option>
+              <option value="kn">ಕನ್ನಡ</option>
+            </select>
+          </div>
+          <div class="caption" id="storageBadge">Storage backend: checking…</div>
+        </div>
+
+        <div class="st-card">
+          <h3>Profile</h3>
+          <div class="cols-2">
+            <div><label class="field-lbl" for="profName">Full name</label><input id="profName" type="text" maxlength="80"></div>
+            <div><label class="field-lbl" for="profEmail">Email address</label><input id="profEmail" type="text" disabled></div>
+          </div>
+          <button type="button" class="btn-primary" id="saveProfBtn" style="margin-top:12px">Save profile</button>
+          <div id="profMsg"></div>
+        </div>
+
+        <div class="st-card">
+          <h3>Change password</h3>
+          <div class="cols-3">
+            <div><label class="field-lbl" for="curPw">Current password</label><input id="curPw" type="password" maxlength="128"></div>
+            <div><label class="field-lbl" for="newPw">New password</label><input id="newPw" type="password" maxlength="128"></div>
+            <div><label class="field-lbl" for="confPw">Confirm new password</label><input id="confPw" type="password" maxlength="128"></div>
+          </div>
+          <button type="button" class="btn-secondary" id="savePwBtn" style="margin-top:12px">Update password</button>
+          <div id="pwMsg"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const pretty = s => s.replace(/_/g, " ").replace(/\b\w/g, m => m.toUpperCase());
+
+const CROPS = {
+  rice: {
+    name: "Rice (Paddy)", icon: "🌾", photo: "/static/images/crop-rice.jpg",
+    season: "Kharif (Jun–Oct) & Summer (Jan–Apr)", duration: "120–135 days",
+    climate: "22–32°C · warm & humid", soil: "Clay or clay loam, pH 5.5–7.0",
+    water: "High; 2–5 cm standing water till flowering, drain before harvest",
+    varieties: "IR64, MTU 1010, Jaya, BR-2655, BPT 5204 (Sona Masuri)",
+    seedRate: "20–25 kg/acre (transplanted)", spacing: "20 × 15 cm (2–3 seedlings/hill)",
+    yieldPerAcre: "22–28 quintals/acre", price: 2200, sampleFertDose: 50,
+    labels: ["Bacterial leaf blight", "Brown spot", "Healthy", "Leaf blast", "Leaf scald", "Sheath blight"],
+    stages: [
+      ["1. Seed Selection & Treatment", "Use certified seed (20–25 kg/acre). Soak in water 24 hrs and treat with Pseudomonas fluorescens (10 g/kg) or carbendazim (2 g/kg) to prevent blast and brown spot."],
+      ["2. Nursery & Transplanting", "Raise nursery beds for 21–25 days. Puddle main field cleanly and transplant 2–3 seedlings per hill at 20 × 15 cm spacing."],
+      ["3. Vegetative Care & Weeding", "Maintain 2–3 cm shallow water for strong tillering. Perform hand weeding or cono-weeding at 20 and 40 days after transplanting (DAT)."],
+      ["4. Irrigation Management", "Keep field moist at rooting, maintain shallow water during active tillering & panicle initiation, and drain water 10–12 days before harvest."],
+      ["5. Panicle & Disease Watch", "Scout weekly for Leaf Blast, Sheath Blight, Brown Spot, and Bacterial Leaf Blight; avoid excess urea and keep bunds weed-free."],
+      ["6. Harvest & Storage", "Harvest when 80–85% panicles turn straw-golden (hard grain). Thresh, dry grain to 12–13% moisture, and store in clean gunny/hermetic bags."]
+    ],
+    fertilizer: {
+      organic: "Apply 4–5 tonnes/acre well-decomposed FYM or green manure (daincha/sunnhemp) incorporated during final puddling.",
+      npk: "40 kg N : 20 kg P₂O₅ : 20 kg K₂O per acre (100:50:50 kg/ha)",
+      schedule: [
+        ["Basal (at transplanting)", "DAP 44 kg + MOP 17 kg + Urea 22 kg/acre", "Root establishment & early tillering"],
+        ["Active Tillering (25–30 DAT)", "Urea 22 kg + Zinc Sulphate 8–10 kg/acre (if deficient)", "Boosts productive tillers & prevents Khaira"],
+        ["Panicle Initiation (45–50 DAT)", "Urea 22 kg + MOP 16 kg/acre", "Supports panicle size & grain filling"]
+      ],
+      knSummary: "ಭತ್ತ: ಎಕರೆಗೆ 20–25 ಕೆಜಿ ಪ್ರಮಾಣಿತ ಬೀಜ, 4–5 ಟನ್ ಕೊಟ್ಟಿಗೆ ಗೊಬ್ಬರ, ಮತ್ತು 40:20:20 ಕೆಜಿ NPK (ನಾಟಿ ಸಮಯ, 25–30 ದಿನ ಮತ್ತು 45–50 ದಿನಗಳಲ್ಲಿ) ಹಂಚಿ ನೀಡಿ."
+    }
+  },
+  maize: {
+    name: "Maize (Corn)", icon: "🌽", photo: "/static/images/crop-maize.jpg",
+    season: "Kharif (Jun–Jul) & Rabi (Oct–Nov)", duration: "95–110 days",
+    climate: "20–30°C · bright sunlight", soil: "Well-drained sandy loam to medium black soil, pH 6.0–7.5",
+    water: "Moderate; critical at knee-high, tasseling, silking & grain-filling",
+    varieties: "NAH-1137 (Hema), NAH-2049 (Nithyashree), Ganga-11, Deccan-103",
+    seedRate: "6–8 kg/acre", spacing: "60 × 20 cm (ridge & furrow)",
+    yieldPerAcre: "24–30 quintals/acre", price: 2100, sampleFertDose: 55,
+    labels: ["Common rust", "Gray leaf spot", "Healthy", "Northern leaf blight"],
+    stages: [
+      ["1. Seed Selection & Treatment", "Select hybrid seed (6–8 kg/acre). Treat seed with Trichoderma viride (4 g/kg) or recommended seed-dresser before dibbling."],
+      ["2. Land Prep & Sowing", "Plough deeply to break hardpan, form ridges 60 cm apart, and dibble 1 seed per hill at 20 cm spacing and 3–4 cm depth."],
+      ["3. Weed Control & Earthing-Up", "Keep crop weed-free for the first 35 days; earth up soil around plant bases at 30–35 days to prevent lodging."],
+      ["4. Critical Irrigation", "Ensure zero moisture stress at knee-high (25–30 DAS), tasseling (50–55 DAS), silking, and milky grain stages. Avoid waterlogging."],
+      ["5. Tasseling & Disease Watch", "Inspect leaves for Northern Leaf Blight, Common Rust, Gray Leaf Spot, and Fall Armyworm whorl damage."],
+      ["6. Harvest & Shelling", "Harvest when cob husks turn dry brown and kernels show a black layer at base (20–22% moisture). Sun-dry cobs, shell, and dry grain to 12%."]
+    ],
+    fertilizer: {
+      organic: "Apply 4 tonnes/acre FYM or compost 2 weeks before sowing along with Azospirillum + PSB biofertilizer.",
+      npk: "60 kg N : 30 kg P₂O₅ : 16 kg K₂O per acre (irrigated hybrid)",
+      schedule: [
+        ["Basal (at sowing)", "DAP 65 kg + MOP 27 kg + Urea 18 kg/acre", "Strong root & early stalk growth"],
+        ["Knee-high Stage (25–30 DAS)", "Urea 43 kg + Zinc Sulphate 5 kg/acre", "Rapid vegetative growth & leaf area"],
+        ["Pre-tasseling (45–50 DAS)", "Urea 43 kg/acre (side-dressed & earthed up)", "Cob size & kernel set"]
+      ],
+      knSummary: "ಮೆಕ್ಕೆಜೋಳ: ಎಕರೆಗೆ 6–8 ಕೆಜಿ ಬೀಜ (60×20 ಸೆಂ.ಮೀ ಅಂತರ), 4 ಟನ್ ಕೊಟ್ಟಿಗೆ ಗೊಬ್ಬರ ಮತ್ತು 60:30:16 ಕೆಜಿ NPK ಅನ್ನು ಬಿತ್ತನೆ, 25–30 ದಿನ ಮತ್ತು 45–50 ದಿನಗಳಲ್ಲಿ ನೀಡಿ."
+    }
+  },
+  tomato: {
+    name: "Tomato", icon: "🍅", photo: "/static/images/crop-tomato.jpg",
+    season: "Rabi & Summer (Oct–Feb) / Kharif", duration: "110–130 days",
+    climate: "18–28°C · dry foliage preferred", soil: "Well-drained sandy loam to red loam, pH 6.0–7.0",
+    water: "Moderate drip/base irrigation; avoid wetting leaves",
+    varieties: "Arka Rakshak, Arka Vikas, Arka Samrat, Pusa Ruby",
+    seedRate: "80–120 g/acre (hybrids, raised nursery)", spacing: "90 × 45 cm or 100 × 45 cm",
+    yieldPerAcre: "120–180 quintals/acre", price: 1500, sampleFertDose: 50,
+    labels: ["Bacterial spot", "Early blight", "Healthy", "Late blight", "Leaf curl virus", "Leaf mold", "Mosaic virus", "Septoria leaf spot", "Spider mites", "Target spot"],
+    stages: [
+      ["1. Nursery & Seed Treatment", "Raise seedlings on raised beds or protrays under 40-mesh insect net (25–28 days) to block whiteflies carrying Leaf Curl Virus."],
+      ["2. Transplanting & Mulching", "Transplant healthy 4-week seedlings in evening at 90 × 45 cm; use plastic or organic straw mulch to prevent soil-splash blight."],
+      ["3. Staking & Pruning", "Stake plants with bamboo/wire trellises by 25–30 DAT and prune lower yellowing leaves touching soil to improve airflow."],
+      ["4. Base Irrigation", "Give light frequent drip or furrow irrigation at the root zone; irregular watering causes blossom-end rot and fruit cracking."],
+      ["5. Flowering & Disease Watch", "Monitor undersides for whiteflies/spider mites and lower leaves for Early Blight, Late Blight, Bacterial Spot, and Septoria."],
+      ["6. Harvest & Grading", "Pick fruits at breaker/pink stage for distant markets or full red for local sale (every 3–4 days); keep damaged fruits out of field."]
+    ],
+    fertilizer: {
+      organic: "Apply 8–10 tonnes/acre well-rotted FYM + 100 kg neem cake enriched with Trichoderma before planting.",
+      npk: "70 kg N : 40 kg P₂O₅ : 40 kg K₂O per acre (hybrids, split with drip/soil)",
+      schedule: [
+        ["Basal (before transplanting)", "DAP 87 kg + MOP 33 kg + Urea 30 kg/acre", "Root establishment & early stem vigor"],
+        ["Vegetative (25–30 DAT)", "Urea 43 kg + Calcium Nitrate 10 kg/acre", "Canopy growth & prevents blossom-end rot"],
+        ["Flowering & Fruit Set (45 & 65 DAT)", "Urea 43 kg + MOP 34 kg + Boron/Micronutrient foliar", "Uniform fruit size, color & firmness"]
+      ],
+      knSummary: "ಟೊಮೇಟೊ: ಕೀಟ ನಿರೋಧಕ ಸಸಿಮಡಿ, 8–10 ಟನ್ ಕೊಟ್ಟಿಗೆ ಗೊಬ್ಬರ, ಮತ್ತು 70:40:40 ಕೆಜಿ NPK (ನಾಟಿ, 25–30 ದಿನ ಮತ್ತು ಹೂವು-ಕಾಯಿ ಹಂತಗಳಲ್ಲಿ) ಬುಡಕ್ಕೆ ನೀರಾವರಿಯೊಂದಿಗೆ ನೀಡಿ."
+    }
+  },
+  arecanut: {
+    name: "Arecanut", icon: "🌴", photo: "/static/images/crop-arecanut.jpg",
+    season: "Year-round perennial palm (planting Jun–Sep)", duration: "First bearing 5–6 yrs; annual harvest cycle",
+    climate: "15–35°C · humid tropical", soil: "Deep laterite, red loam & clay loam, pH 5.5–6.8",
+    water: "High; regular basin/drip irrigation in dry season + strict monsoon drainage",
+    varieties: "Mangala, Sumangala, Sreemangala, Mohitnagar, Thirthahalli Local",
+    seedRate: "500–540 seedlings/acre", spacing: "2.7 × 2.7 m (9 × 9 ft)",
+    yieldPerAcre: "8–12 quintals dry chali/acre", price: 45000, sampleFertDose: 40,
+    labels: ["Healthy foot", "Healthy leaf", "Koleroga", "Stem damage", "Yellow leaf"],
+    stages: [
+      ["1. Seed Nut & Nursery", "Select mature healthy seed nuts from high-yielding mother palms; raise in shaded secondary nursery for 12–18 months."],
+      ["2. Pit Prep & Planting", "Dig 90 × 90 × 90 cm pits at 2.7 × 2.7 m, fill with topsoil + compost + neem cake, and plant seedlings at onset of monsoon."],
+      ["3. Shade & Basin Management", "Provide banana intercrop shade for young palms (first 3 years), maintain clean basins, and mulch with green leaves."],
+      ["4. Irrigation & Monsoon Drainage", "Irrigate every 4–7 days in summer (or 16–20 L/palm/day via drip) and dig deep drainage trenches before monsoon to prevent foot rot."],
+      ["5. Monsoon Disease Protection", "Protect bunches against Koleroga (Mahali) with pre-monsoon 1% Bordeaux mixture spray, and watch for Yellow Leaf and Stem Bleeding."],
+      ["6. Harvest & Processing", "Harvest ripe orange-yellow nuts for dry chali (or tender green nuts for red supari). Sun-dry cleanly on raised mats/concrete yards."]
+    ],
+    fertilizer: {
+      organic: "Apply 12 kg FYM/compost + 12 kg green leaf mulch + 1 kg neem cake per bearing palm annually in Sep–Oct.",
+      npk: "100 g N : 40 g P₂O₅ : 140 g K₂O per bearing palm/year (~50:20:70 kg/acre)",
+      schedule: [
+        ["Pre-Monsoon (May–Jun)", "1/3rd NPK dose (Urea ~75 g + Rock Phosphate/SSP + MOP ~80 g/palm)", "Monsoon root uptake & nut growth"],
+        ["Post-Monsoon (Sep–Oct)", "2/3rd NPK + 12 kg FYM + Zinc Sulphate 15 g + Borax 10 g/palm", "Nut filling & prevents Yellow Leaf stress"],
+        ["Soil pH Correction (if acidic < 5.5)", "Agricultural Lime or Dolomite 250–500 g/palm", "Improves nutrient uptake & palm health"]
+      ],
+      knSummary: "ಅಡಿಕೆ: ಪ್ರತಿ ಫಲ ಕೊಡುವ ಮರಕ್ಕೆ ವಾರ್ಷಿಕ 12 ಕೆಜಿ ಕೊಟ್ಟಿಗೆ ಗೊಬ್ಬರ + 100:40:140 ಗ್ರಾಂ NPK (ಮೇ–ಜೂನ್ ಮತ್ತು ಸೆಪ್ಟೆಂಬರ್–ಅಕ್ಟೋಬರ್‌ನಲ್ಲಿ) ಹಾಗೂ ತೇವಾಂಶ-ಬಸಿದುಹೋಗುವ ವ್ಯವಸ್ಥೆ ಮಾಡಿ."
+    }
+  },
+  ragi: {
+    name: "Ragi (Finger Millet)", icon: "🌿", photo: "/static/images/crop-ragi.jpg",
+    season: "Kharif (Jun–Jul) & Summer irrigated", duration: "105–120 days",
+    climate: "20–32°C · drought-hardy", soil: "Red sandy loam to medium black soil, pH 5.0–7.5",
+    water: "Low; rainfed-friendly, protective irrigation at tillering & earhead emergence",
+    varieties: "GPU-28, GPU-48, MR-1, MR-6, ML-365, Indaf-9",
+    seedRate: "4–5 kg/acre (line sown) / 2–3 kg (transplanted)", spacing: "22.5 × 10 cm or 30 × 10 cm",
+    yieldPerAcre: "10–14 quintals/acre (up to 18 irrigated)", price: 4000, sampleFertDose: 35,
+    labels: ["Downy mildew", "Healthy", "Mottle", "Smut", "Wilt"],
+    stages: [
+      ["1. Seed Selection & Treatment", "Select blast-tolerant certified seed like GPU-28 (4–5 kg/acre). Treat seed with Trichoderma (4 g/kg) or carbendazim (2 g/kg) to prevent smut & blast."],
+      ["2. Land Prep & Sowing/Transplanting", "Prepare fine tilth after pre-monsoon showers; drill in lines 22.5–30 cm apart or transplant 21-day nursery seedlings for higher yield."],
+      ["3. Thinning & Intercultivation", "Thin crowded plants at 15–20 DAS to 10 cm spacing; run blade hoe/intercultivator twice at 20 and 35 DAS to control weeds and conserve soil moisture."],
+      ["4. Protective Irrigation", "Needs minimal water; in dry spells provide critical irrigation at active tillering (25–30 DAS) and flowering/grain-filling (55–70 DAS)."],
+      ["5. Earhead & Disease Watch", "Inspect early seedlings for Downy Mildew/Wilt and maturing heads for Smut or Mottle; bag & remove smutted earheads before spores spread."],
+      ["6. Harvest & Threshing", "Harvest when 80% of fingers turn brownish-yellow and seeds harden. Dry earheads for 3–4 days, thresh, winnow, and store at <12% moisture."]
+    ],
+    fertilizer: {
+      organic: "Apply 3–4 tonnes/acre FYM or vermicompost 2–3 weeks before sowing along with Azospirillum seed treatment.",
+      npk: "20 kg N : 16 kg P₂O₅ : 10 kg K₂O per acre (rainfed) · 40:20:20 (irrigated)",
+      schedule: [
+        ["Basal (at sowing / transplanting)", "DAP 35 kg + MOP 17 kg + Urea 15 kg/acre (rainfed)", "Early root vigor & establishment"],
+        ["Active Tillering (25–30 DAS)", "Urea 15–25 kg/acre (after weeding when soil is moist)", "Increases productive tillers & earhead count"],
+        ["Micronutrient Support", "Zinc Sulphate 5 kg/acre (once in 2–3 seasons if deficient)", "Healthy green foliage & grain weight"]
+      ],
+      knSummary: "ರಾಗಿ: ಎಕರೆಗೆ 4–5 ಕೆಜಿ GPU-28 ಪ್ರಮಾಣಿತ ಬೀಜ, 3–4 ಟನ್ ಕೊಟ್ಟಿಗೆ ಗೊಬ್ಬರ, ಮತ್ತು 20:16:10 ಕೆಜಿ NPK (ಮಳೆಯಾಶ್ರಿತ) ಅಥವಾ 40:20:20 (ನೀರಾವರಿ) ಹಂಚಿ ನೀಡಿ."
+    }
+  }
+};
+
+let lang = localStorage.getItem("agriai_lang") === "kn" ? "kn" : "en";
+let selectedCropFilter = "all";
+let selectedFile = null;
+let marketRates = null;
+let canUpdateMarket = false;
+
+function go(page) {
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "page-" + page));
+  document.querySelectorAll("#navList .nav-item").forEach(b => b.classList.toggle("on", b.dataset.page === page));
+  $("sidebar").classList.remove("open");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+document.querySelectorAll("#navList .nav-item").forEach(b => b.onclick = () => go(b.dataset.page));
+document.querySelectorAll("[data-jump]").forEach(el => el.onclick = () => go(el.dataset.jump));
+$("menuBtn").onclick = () => $("sidebar").classList.toggle("open");
+
+function applyLanguage() {
+  document.documentElement.lang = lang;
+  $("langSelect").value = lang;
+  localStorage.setItem("agriai_lang", lang);
+}
+$("langSelect").onchange = () => { lang = $("langSelect").value; applyLanguage(); };
+
+$("logoutBtn").onclick = async () => {
+  await fetch("/api/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+  location.href = "/login";
+};
+
+/* ---------- Crops ---------- */
+function renderHomeCropStrip() {
+  $("homeCropStrip").innerHTML = Object.entries(CROPS).map(([k, c]) => `
+    <button type="button" class="crop-mini" data-home-crop="${k}">
+      <img src="${c.photo}" alt="${esc(c.name)}">
+      <div class="crop-mini-body">
+        <strong>${c.icon} ${esc(c.name)}</strong>
+        <span>${esc(c.duration)}</span>
+      </div>
+    </button>`).join("");
+  document.querySelectorAll("[data-home-crop]").forEach(btn => {
+    btn.onclick = () => { selectedCropFilter = btn.dataset.homeCrop; renderCrops(); go("crops"); };
+  });
+}
+
+function renderCrops() {
+  $("cropFilterPills").innerHTML =
+    `<button type="button" class="crop-pill ${selectedCropFilter === "all" ? "on" : ""}" data-cf="all">All 5 crops</button>` +
+    Object.entries(CROPS).map(([k, c]) =>
+      `<button type="button" class="crop-pill ${selectedCropFilter === k ? "on" : ""}" data-cf="${k}">${c.icon} ${esc(c.name)}</button>`
+    ).join("");
+  document.querySelectorAll("[data-cf]").forEach(b => {
+    b.onclick = () => { selectedCropFilter = b.dataset.cf; renderCrops(); };
+  });
+
+  const entries = selectedCropFilter === "all" ? Object.entries(CROPS) : [[selectedCropFilter, CROPS[selectedCropFilter]]];
+  $("cropsGrid").innerHTML = entries.map(([k, c]) => `
+    <article class="crop-guide">
+      <div class="crop-guide-top">
+        <img class="crop-guide-photo" src="${c.photo}" alt="${esc(c.name)}">
+        <div class="crop-guide-head">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <h2 style="margin:0;font-size:1.75rem">${c.icon} ${esc(c.name)}</h2>
+            <button type="button" class="btn-secondary" data-scan-crop="${k}">Scan ${esc(c.name)} →</button>
+          </div>
+          <p class="caption" style="margin:4px 0 8px">${esc(c.season)} · ${esc(c.climate)}</p>
+          <p style="margin:4px 0;font-size:0.9rem"><strong>Varieties:</strong> ${esc(c.varieties)}</p>
+          <p style="margin:4px 0;font-size:0.9rem"><strong>Soil &amp; Water:</strong> ${esc(c.soil)} | ${esc(c.water)}</p>
+          <div class="spec-grid">
+            <div class="spec-item"><small>Duration</small><strong>${esc(c.duration)}</strong></div>
+            <div class="spec-item"><small>Seed Rate &amp; Spacing</small><strong>${esc(c.seedRate)}</strong><br>${esc(c.spacing)}</div>
+            <div class="spec-item"><small>Expected Yield</small><strong>${esc(c.yieldPerAcre)}</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="crop-guide-body">
+        <h3 style="margin:16px 0 6px;font-size:1.25rem">Seed to Harvest Lifecycle</h3>
+        <div class="stage-grid">
+          ${c.stages.map(([title, desc]) => `
+            <div class="stage-box">
+              <strong>${esc(title)}</strong>
+              <p>${esc(desc)}</p>
+            </div>`).join("")}
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <h3 style="margin:0;font-size:1.25rem">Fertilizer &amp; Nutrient Schedule (per acre)</h3>
+          <button type="button" class="btn-secondary" data-fert-dose="${c.sampleFertDose}">Calculate in Fertilizer Tool →</button>
+        </div>
+        <p style="margin:8px 0 4px;font-size:0.9rem"><strong>Organic / Basal Manure:</strong> ${esc(c.fertilizer.organic)}</p>
+        <p style="margin:4px 0 8px;font-size:0.9rem"><strong>Recommended NPK:</strong> ${esc(c.fertilizer.npk)}</p>
+
+        <table class="fert-table">
+          <thead><tr><th>Growth Stage</th><th>Fertilizer &amp; Dose (per acre)</th><th>Purpose</th></tr></thead>
+          <tbody>
+            ${c.fertilizer.schedule.map(([st, dose, role]) => `<tr><td><strong>${esc(st)}</strong></td><td>${esc(dose)}</td><td>${esc(role)}</td></tr>`).join("")}
+          </tbody>
+        </table>
+        <p style="margin:6px 0 8px;font-size:0.86rem;color:var(--sage)"><strong>ಕನ್ನಡ ಸಾರಾಂಶ:</strong> ${esc(c.fertilizer.knSummary)}</p>
+        <p style="margin:0;font-size:0.84rem;color:var(--sage)"><strong>CNN Tracked Disease Classes:</strong> ${esc(c.labels.join(", "))}</p>
+      </div>
+    </article>`).join("");
+
+  document.querySelectorAll("[data-scan-crop]").forEach(b => {
+    b.onclick = () => { $("cropSelect").value = b.dataset.scanCrop; go("scan"); };
+  });
+  document.querySelectorAll("[data-fert-dose]").forEach(b => {
+    b.onclick = () => {
+      $("fertDose").value = b.dataset.fertDose;
+      updateTools();
+      go("tools");
+    };
+  });
+}
+
+/* ---------- Scan ---------- */
+function onFilePicked(f) {
+  if (!f || !f.type.startsWith("image/")) return;
+  selectedFile = f;
+  $("fileLabel").textContent = `${f.name} (${(f.size / 1024).toFixed(0)} KB)`;
+  $("previewImg").src = URL.createObjectURL(f);
+  $("gradcamBox").classList.add("hidden");
+  $("previewBox").classList.remove("hidden");
+  $("scanResultBox").classList.add("hidden");
+  $("scanErr").innerHTML = "";
+}
+$("browseBtn").onclick = () => $("photoInput").click();
+$("camBtn").onclick = () => $("camInput").click();
+$("photoInput").onchange = e => onFilePicked(e.target.files[0]);
+$("camInput").onchange = e => onFilePicked(e.target.files[0]);
+
+$("detectBtn").onclick = async () => {
+  if (!selectedFile) return;
+  const btn = $("detectBtn");
+  btn.disabled = true;
+  btn.textContent = "Checking photo and running custom CNN…";
+  $("scanErr").innerHTML = "";
+  try {
+    const fd = new FormData();
+    fd.append("photo", selectedFile);
+    fd.append("crop", $("cropSelect").value);
+    fd.append("lang", lang);
+    const r = await fetch("/predict", { method: "POST", body: fd });
+    if (r.status === 401) { location.href = "/login"; return; }
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || `Scan error (${r.status})`);
+    renderScanResult(data);
+    loadScans();
+  } catch (err) {
+    $("scanErr").innerHTML = `<div class="alert-err">${esc(err.message)}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Detect disease";
+  }
+};
+
+function renderScanResult(data) {
+  const top = data.results[0];
+  const cropKey = data.crop_identification?.crop || "tomato";
+  const cropInfo = CROPS[cropKey] || { icon: "🌱", name: cropKey };
+  const pct = Math.round(top.confidence * 100);
+  const kb = data.knowledge || {};
+  const exp = (data.explanations && (lang === "kn" ? data.explanations.kn : data.explanations.en)) || null;
+
+  if (data.gradcam_url) {
+    $("gradcamImg").src = data.gradcam_url;
+    $("focusText").textContent = data.focus_region ? `CNN focus region: ${data.focus_region}` : "CNN visual focus";
+    $("gradcamBox").classList.remove("hidden");
+  }
+
+  const others = data.results.slice(1).map(x => `${pretty(x.label)} (${Math.round(x.confidence * 100)}%)`).join(" · ");
+  const noteHtml = data.note ? `<div class="alert-warn" style="margin:10px 0">${esc(data.note)}</div>` : "";
+  const visualHtml = data.visual_analysis?.summary_en
+    ? `<p style="margin:8px 0"><strong>Leaf color analysis:</strong> ${esc(lang === "kn" ? data.visual_analysis.summary_kn : data.visual_analysis.summary_en)}</p>`
+    : "";
+
+  $("scanResultBox").innerHTML = `
+    <div class="st-card">
+      <div class="cols-2" style="margin-top:0">
+        <div class="metric-card">
+          <div class="metric-label">Detected crop</div>
+          <div class="metric-val" style="font-size:1.5rem">${cropInfo.icon} ${esc(cropInfo.name)}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Top match</div>
+          <div class="metric-val" style="font-size:1.5rem">${esc(kb.disease_name || pretty(top.label))} (${pct}%)</div>
+        </div>
+      </div>
+      <div class="conf-bar"><div class="conf-fill" style="width:${Math.max(5, pct)}%"></div></div>
+      ${noteHtml}
+      ${others ? `<p class="caption">Other possibilities: ${esc(others)}</p>` : ""}
+      ${visualHtml}
+      <div style="border-top:1px solid var(--line);padding-top:12px;margin-top:10px">
+        <h3 style="margin-bottom:6px">Disease explanation, treatment &amp; prevention</h3>
+        <p style="margin:6px 0"><strong>English · ${esc(kb.disease_name || pretty(top.label))}:</strong> ${esc(kb.explanation_en || exp?.overview || "")}</p>
+        <p style="margin:6px 0"><strong>Symptoms:</strong> ${esc(kb.symptoms || "")}</p>
+        <p style="margin:6px 0"><strong>Treatment:</strong> ${esc(kb.treatment || "")}</p>
+        <p style="margin:6px 0"><strong>Prevention:</strong> ${esc(kb.prevention || "")}</p>
+        ${kb.explanation_kn ? `<p style="margin:10px 0 4px;color:var(--sage)"><strong>ಕನ್ನಡ · ${esc(kb.disease_kn || "")}:</strong> ${esc(kb.explanation_kn)}</p>` : ""}
+        ${kb.treatment_kn ? `<p style="margin:4px 0;color:var(--sage)"><strong>ಚಿಕಿತ್ಸೆ:</strong> ${esc(kb.treatment_kn)} · <strong>ತಡೆಗಟ್ಟುವಿಕೆ:</strong> ${esc(kb.prevention_kn || "")}</p>` : ""}
+      </div>
+      <div style="margin-top:12px">
+        <button type="button" class="btn-secondary" id="explainBtn">✨ Full detailed report</button>
+        <div id="explainOut"></div>
+      </div>
+    </div>`;
+  $("scanResultBox").classList.remove("hidden");
+
+  $("explainBtn").onclick = async () => {
+    $("explainBtn").disabled = true;
+    try {
+      const fd = new FormData();
+      fd.append("label", top.label);
+      fd.append("confidence", String(top.confidence));
+      fd.append("language", lang);
+      fd.append("alternatives", JSON.stringify(data.results));
+      const r = await fetch("/api/explain", { method: "POST", body: fd });
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(res.error || "Could not load explanation.");
+      $("explainOut").innerHTML = `<div class="alert-ok" style="white-space:pre-wrap">${esc(res.explanation)}</div>`;
+    } catch (e) {
+      $("explainOut").innerHTML = `<div class="alert-err">${esc(e.message)}</div>`;
+    } finally {
+      $("explainBtn").disabled = false;
+    }
+  };
+}
+
+/* ---------- Market ---------- */
+function rateOf(k) { return marketRates?.prices?.[k] ?? CROPS[k].price; }
+function renderMarket() {
+  $("marketGrid").innerHTML = Object.entries(CROPS).map(([k, c]) => `
+    <div class="metric-card">
+      <div class="metric-label">${c.icon} ${c.name}</div>
+      <div class="metric-val">₹${Number(rateOf(k)).toLocaleString("en-IN")}</div>
+      <div class="caption" style="margin:4px 0 0">per quintal</div>
+    </div>`).join("");
+  $("marketMeta").textContent = marketRates
+    ? `As of: ${marketRates.date} · Source: ${marketRates.source || "Not provided"}`
+    : "As of: Sample · Source: Example rates";
+  $("marketAdminForm").classList.toggle("hidden", !canUpdateMarket);
+  if (canUpdateMarket) {
+    $("rateInputs").innerHTML = Object.entries(CROPS).map(([k, c]) => `
+      <div><label class="field-lbl">${c.name} · ₹ per quintal</label><input type="number" step="10" min="0" data-rate-k="${k}" value="${rateOf(k)}"></div>`).join("");
+    $("rateDate").value = marketRates?.date || new Date().toISOString().slice(0, 10);
+    $("rateSource").value = marketRates?.source || "";
+  }
+}
+$("saveRatesBtn").onclick = async () => {
+  const prices = {};
+  document.querySelectorAll("[data-rate-k]").forEach(i => { prices[i.dataset.rateK] = Number(i.value); });
+  const r = await fetch("/api/market-rates", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prices, date: $("rateDate").value, source: $("rateSource").value.trim() })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) { marketRates = d.rates; renderMarket(); $("rateSaveMsg").innerHTML = `<div class="alert-ok">Shared market rates saved.</div>`; }
+  else $("rateSaveMsg").innerHTML = `<div class="alert-err">${esc(d.error || "Failed to save rates.")}</div>`;
+};
+$("resetRatesBtn").onclick = async () => {
+  const r = await fetch("/api/market-rates", { method: "DELETE" });
+  if (r.ok) { marketRates = null; renderMarket(); $("rateSaveMsg").innerHTML = `<div class="alert-ok">Rates reset to sample values.</div>`; }
+};
+
+/* ---------- Tools ---------- */
+let lastWeather = {
+  rain_mm: 1.2,
+  solar_wm2: 640,
+  sun_hours: 6.8,
+  wind_kmh: 11.0,
+  spray_safe: true,
+  solar_pump_hours: 5.3,
+};
+
+const FERT_RECIPES = {
+  tomato:   { urea: 116, dap: 87, mop: 67, split: "Basal: 100% DAP + 50% MOP + 25% Urea · Vegetative & Flowering: split remaining Urea & MOP." },
+  rice:     { urea: 70,  dap: 43, mop: 33, split: "Basal: 100% DAP + 50% MOP + 35% Urea · Active Tillering & Panicle Initiation: remaining Urea + MOP." },
+  maize:    { urea: 89,  dap: 54, mop: 25, split: "Basal: 100% DAP + 100% MOP + 30% Urea · Knee-high & Tasseling: top-dress remaining Urea." },
+  arecanut: { urea: 93,  dap: 43, mop: 117, split: "Pre-monsoon (May–Jun): 1/3rd dose around basins · Post-monsoon (Sep–Oct): 2/3rd dose + 12 kg FYM/palm." },
+  ragi:     { urea: 31,  dap: 35, mop: 17, split: "Basal at sowing: 100% DAP + 100% MOP + 50% Urea · 25–30 DAS (after weeding): remaining Urea." },
+};
+
+const SEED_GUIDES = {
+  tomato:   { min: 100, max: 120, unit: "g hybrid seed (~6,000 seedlings)", label: "nursery seed" },
+  rice:     { min: 25,  max: 30,  unit: "kg seed (transplanted) / 10–12 kg hybrid", label: "paddy seed" },
+  maize:    { min: 7,   max: 8,   unit: "kg bold hybrid seed", label: "maize seed" },
+  arecanut: { min: 500, max: 540, unit: "seedlings (at 2.7 × 2.7 m spacing)", label: "palms" },
+  ragi:     { min: 4,   max: 5,   unit: "kg certified seed (line sown)", label: "ragi seed" },
+};
+
+const CROP_WATER_L_PER_ACRE_DAY = {
+  tomato: 18000,
+  rice: 42000,
+  maize: 20000,
+  arecanut: 12000,
+  ragi: 9000,
+};
+
+const PUMP_L_PER_HR = { "3": 18000, "5": 30000, "7.5": 44000 };
+
+document.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => {
+  const k = b.dataset.tool;
+  document.querySelectorAll("[data-tool]").forEach(x => x.classList.toggle("on", x.dataset.tool === k));
+  ["fert", "spray", "area", "solar"].forEach(t => $("tool-" + t).classList.toggle("hidden", t !== k));
+});
+
+function formatQty(ml) {
+  return ml >= 1000 ? `${(ml / 1000).toFixed(2)} L (${Math.round(ml)} ml)` : `${ml.toFixed(1)} ml`;
+}
+
+function updateTools() {
+  // 1. Fertilizer planner
+  const fc = $("fertCrop").value;
+  const fa = Math.max(0, Number($("fertArea").value) || 0);
+  const soilMul = $("fertSoil").value === "low" ? 1.15 : ($("fertSoil").value === "high" ? 0.85 : 1.0);
+  const rec = FERT_RECIPES[fc] || FERT_RECIPES.tomato;
+  const uKg = rec.urea * fa * soilMul;
+  const dKg = rec.dap * fa * soilMul;
+  const mKg = rec.mop * fa * soilMul;
+  $("fertUreaOut").textContent = `${uKg.toFixed(1)} kg`;
+  $("fertDapOut").textContent = `${dKg.toFixed(1)} kg`;
+  $("fertMopOut").textContent = `${mKg.toFixed(1)} kg`;
+  $("fertUreaBags").textContent = `~${(uKg / 45).toFixed(1)} bags (45 kg bag)`;
+  $("fertDapBags").textContent = `~${(dKg / 50).toFixed(1)} bags (50 kg bag)`;
+  $("fertMopBags").textContent = `~${(mKg / 50).toFixed(1)} bags (50 kg bag)`;
+  $("fertSplitNote").textContent = `${CROPS[fc]?.name || fc} split guide: ${rec.split}`;
+
+  // 2. Spray calculator + Rain & Wind gate
+  const sa = Math.max(0, Number($("sprayArea").value) || 0);
+  const swpa = Math.max(0, Number($("sprayWaterPerAcre").value) || 0);
+  const tankCap = Math.max(1, Number($("sprayTank").value) || 16);
+  const sd = Math.max(0, Number($("sprayDose").value) || 0);
+  const totalWater = sa * swpa;
+  const tanks = totalWater > 0 ? Math.ceil(totalWater / tankCap) : 0;
+  const perTankChem = tankCap * sd;
+  const totalChem = totalWater * sd;
+  $("sprayPerTankOut").textContent = formatQty(perTankChem);
+  $("sprayTanksOut").textContent = `${tanks} tanks`;
+  $("sprayWaterOut").textContent = `${Math.round(totalWater).toLocaleString("en-IN")} L total water`;
+  $("sprayOut").textContent = formatQty(totalChem);
+
+  const wRain = Number(lastWeather?.rain_mm ?? 0);
+  const wWind = Number(lastWeather?.wind_kmh ?? 0);
+  const gate = $("sprayWeatherGate");
+  if (wRain >= 1.0) {
+    gate.className = "alert-err";
+    gate.textContent = `Rain Alert (${wRain.toFixed(1)} mm): DO NOT spray now — rain will wash off the chemical.`;
+  } else if (wWind > 15.0) {
+    gate.className = "alert-err";
+    gate.textContent = `Wind Alert (${wWind.toFixed(1)} km/h): High spray-drift risk — wait for wind below 15 km/h.`;
+  } else {
+    gate.className = "alert-ok";
+    gate.textContent = `Safe Spray Window (Rain ${wRain.toFixed(1)} mm · Wind ${wWind.toFixed(1)} km/h): Low wash-off and drift risk.`;
+  }
+
+  // 3. Multi-unit Area & Seed estimator
+  const av = Math.max(0, Number($("areaVal").value) || 0);
+  const au = $("areaUnit").value;
+  const acres = au === "acre" ? av : (au === "ha" ? av * 2.47105 : (au === "gunta" ? av / 40.0 : av / 4046.86));
+  const ha = acres * 0.404686;
+  const guntas = acres * 40.0;
+  const m2 = acres * 4046.86;
+  $("areaAcGunta").textContent = `${acres.toFixed(2)} ac · ${guntas.toFixed(1)} gu`;
+  $("areaHa").textContent = `${ha.toFixed(4)} ha`;
+  $("areaM2").textContent = `${Math.round(m2).toLocaleString("en-IN")} m²`;
+  const sg = SEED_GUIDES[$("areaCrop").value] || SEED_GUIDES.tomato;
+  const sMin = (sg.min * acres).toFixed(acres < 0.25 ? 1 : 0);
+  const sMax = (sg.max * acres).toFixed(acres < 0.25 ? 1 : 0);
+  $("areaSeedOut").textContent = `${sMin}–${sMax} ${sg.unit}`;
+
+  // 4. Solar Pump & Rain-Adjusted Irrigation
+  const sc = $("solarCrop").value;
+  const solArea = Math.max(0, Number($("solarArea").value) || 0);
+  const hp = $("solarPumpHp").value;
+  const sunHrs = Math.max(0, Number($("solarSunHours").value) || 0);
+  const rainToday = Math.max(0, Number($("solarRainMm").value) || 0);
+  const grossNeedL = (CROP_WATER_L_PER_ACRE_DAY[sc] || 18000) * solArea;
+  const effectiveRainCreditL = rainToday * 4046.86 * 0.7 * solArea;
+  const netNeedL = Math.max(0, grossNeedL - effectiveRainCreditL);
+  const lph = PUMP_L_PER_HR[hp] || 30000;
+  const runtimeHrs = netNeedL / lph;
+  const usableSolarHrs = sunHrs * 0.78;
+  $("solarNeedOut").textContent = `${Math.round(netNeedL).toLocaleString("en-IN")} L`;
+  $("solarRuntimeOut").textContent = `${runtimeHrs.toFixed(1)} hrs`;
+  $("solarAvailOut").textContent = `${usableSolarHrs.toFixed(1)} hrs`;
+  const solBox = $("solarAdviceOut");
+  if (netNeedL <= 500) {
+    solBox.className = "alert-ok";
+    solBox.textContent = `Rain (${rainToday.toFixed(1)} mm) covers today's ${CROPS[sc]?.name || sc} requirement — skip solar pumping & open drainage.`;
+  } else if (runtimeHrs <= usableSolarHrs) {
+    solBox.className = "alert-ok";
+    solBox.textContent = `Solar sufficient: ${hp} HP pump meets full need in ${runtimeHrs.toFixed(1)} hrs inside ${usableSolarHrs.toFixed(1)} usable solar hrs.`;
+  } else {
+    solBox.className = "alert-err";
+    solBox.textContent = `Solar deficit: need ${runtimeHrs.toFixed(1)} hrs but only ${usableSolarHrs.toFixed(1)} usable sun hrs today — prioritize drip irrigation in morning splits.`;
+  }
+}
+
+["fertCrop", "fertArea", "fertSoil", "sprayArea", "sprayWaterPerAcre", "sprayTank", "sprayDose",
+ "areaVal", "areaUnit", "areaCrop", "solarCrop", "solarArea", "solarPumpHp", "solarSunHours", "solarRainMm"]
+  .forEach(id => { const el = $(id); if (el) { el.oninput = updateTools; el.onchange = updateTools; } });
+
+/* ---------- Learn & Weather ---------- */
+$("locInput").oninput = () => {
+  const v = $("locInput").value.trim();
+  $("mapsLink").href = v ? `https://maps.google.com/?q=${encodeURIComponent(v)}` : "https://maps.google.com/?q=Krishi+Vigyan+Kendra";
+};
+
+function renderWeatherSourceCard(card) {
+  const icon = card.source === "Rain" ? "🌧️" : (card.source === "Solar" ? "☀️" : "💨");
+  return `
+    <div class="metric-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+        <div class="metric-label">${icon} ${esc(card.source)}</div>
+        <span class="risk-badge ${card.safe ? "low" : "high"}">${esc(card.status)}</span>
+      </div>
+      <div class="metric-val" style="font-size:1.35rem;margin-top:4px">${esc(card.metric)}</div>
+      <div class="caption" style="margin:6px 0 0">${esc(lang === "kn" ? card.detail_kn : card.detail_en)}</div>
+    </div>`;
+}
+
+async function loadWeather() {
+  const city = ($("weatherCity").value || "Mandya").trim();
+  const scenario = $("weatherScenario").value || "";
+  try {
+    const qs = new URLSearchParams({ city });
+    if (scenario) qs.set("scenario", scenario);
+    const r = await fetch(`/api/weather?${qs.toString()}`);
+    if (!r.ok) return;
+    const w = await r.json();
+    lastWeather = w;
+    const srcTag = w.source_provider || (w.live ? "Open-Meteo (Rain · Solar · Wind)" : "Offline Rain · Solar · Wind");
+    const summary = `${w.city}: Rain ${Number(w.rain_mm).toFixed(1)} mm · Solar ${Math.round(w.solar_wm2)} W/m² (${Number(w.sun_hours).toFixed(1)} sun hrs) · Wind ${Number(w.wind_kmh).toFixed(1)} km/h (${srcTag})`;
+    $("weatherBox").textContent = `${summary} — ${w.advisory}`;
+    $("homeWeatherSummary").textContent = summary;
+
+    const cardsHtml = (w.weather_cards || []).map(renderWeatherSourceCard).join("");
+    if ($("weatherCardsGrid")) $("weatherCardsGrid").innerHTML = cardsHtml;
+    if ($("homeWeatherCards")) $("homeWeatherCards").innerHTML = cardsHtml;
+
+    if ($("solarSunHours")) $("solarSunHours").value = Number(w.sun_hours ?? 6.8).toFixed(1);
+    if ($("solarRainMm")) $("solarRainMm").value = Number(w.rain_mm ?? 0).toFixed(1);
+    updateTools();
+  } catch (e) {}
+}
+$("refreshWeatherBtn").onclick = loadWeather;
+$("weatherScenario").onchange = loadWeather;
+
+/* ---------- Settings ---------- */
+$("saveProfBtn").onclick = async () => {
+  const name = $("profName").value.trim();
+  const r = await fetch("/api/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) {
+    $("userName").textContent = d.name;
+    $("homeUser").textContent = d.name;
+    $("profMsg").innerHTML = `<div class="alert-ok">Profile updated.</div>`;
+  } else $("profMsg").innerHTML = `<div class="alert-err">${esc(d.error || "Update failed.")}</div>`;
+};
+$("savePwBtn").onclick = async () => {
+  if ($("newPw").value !== $("confPw").value) {
+    $("pwMsg").innerHTML = `<div class="alert-err">New passwords do not match.</div>`;
+    return;
+  }
+  const r = await fetch("/api/password", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ current_password: $("curPw").value, new_password: $("newPw").value })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) {
+    $("curPw").value = ""; $("newPw").value = ""; $("confPw").value = "";
+    $("pwMsg").innerHTML = `<div class="alert-ok">Password updated.</div>`;
+  } else $("pwMsg").innerHTML = `<div class="alert-err">${esc(d.error || "Update failed.")}</div>`;
+};
+
+/* ---------- Initial Data Loaders ---------- */
+async function loadMe() {
+  try {
+    const r = await fetch("/api/me");
+    const d = await r.json();
+    if (d.user) {
+      $("userName").textContent = d.user.name;
+      $("homeUser").textContent = d.user.name;
+      $("profName").value = d.user.name;
+      $("profEmail").value = d.user.email;
+    }
+  } catch (e) {}
+}
+async function loadHealth() {
+  try {
+    const r = await fetch("/api/health");
+    const h = await r.json();
+    $("storageBadge").textContent = `Storage backend: ${h.database === "supabase_postgres" ? "PostgreSQL (Supabase)" : "SQLite (local file)"} · Model ready: ${h.model_ready ? "Yes" : "No"}`;
+  } catch (e) {}
+}
+async function loadMarketRates() {
+  try {
+    const r = await fetch("/api/market-rates");
+    if (!r.ok) return;
+    const d = await r.json();
+    marketRates = d.rates;
+    canUpdateMarket = Boolean(d.can_update);
+  } catch (e) {}
+  renderMarket();
+}
+async function loadKnowledge() {
+  try {
+    const r = await fetch("/api/knowledge");
+    if (!r.ok) return;
+    const d = await r.json();
+    const items = d.items || [];
+    $("kbLibraryList").innerHTML = items.map(k => `
+      <div style="border-top:1px solid var(--line);padding:10px 0">
+        <strong>${esc(k.disease_name)}</strong> (${esc(CROPS[k.crop]?.name || k.crop)}) — ${esc(k.disease_kn)}<br>
+        <span style="color:var(--sage)">Symptoms: ${esc(k.symptoms)} | Treatment: ${esc(k.treatment)} | Prevention: ${esc(k.prevention)}</span>
+      </div>`).join("");
+  } catch (e) {}
+}
+async function loadScans() {
+  try {
+    const r = await fetch("/api/scans");
+    if (!r.ok) return;
+    const d = await r.json();
+    const scans = d.scans || [];
+    if (scans.length) {
+      const lines = scans.map(s => `<div style="padding:5px 0;border-bottom:1px solid var(--line)">${CROPS[s.crop]?.icon || "🌱"} <strong>${esc(CROPS[s.crop]?.name || s.crop)}</strong> · ${esc(pretty(s.label))} (${Math.round(s.confidence * 100)}%) · <code>${esc(s.date)}</code></div>`).join("");
+      $("homeRecentList").innerHTML = lines;
+      $("homeRecentWrap").classList.remove("hidden");
+      $("scanHistoryList").innerHTML = lines;
+    }
+  } catch (e) {}
+}
+
+applyLanguage();
+renderHomeCropStrip();
+renderCrops();
+renderMarket();
+updateTools();
+loadMe();
+loadHealth();
+loadMarketRates();
+loadKnowledge();
+loadScans();
+loadWeather();
+</script>
+</body>
+</html>
